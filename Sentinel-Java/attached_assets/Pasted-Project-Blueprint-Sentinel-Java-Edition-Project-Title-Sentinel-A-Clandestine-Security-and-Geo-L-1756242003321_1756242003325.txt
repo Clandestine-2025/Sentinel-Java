@@ -1,0 +1,100 @@
+Project Blueprint: Sentinel (Java Edition)
+Project Title: Sentinel: A Clandestine Security and Geo-Location App for Android
+
+Objective: Develop a high-security, native Android application for a professional security service. The application will serve both clients and security agents, facilitating mission management, secure communication, real-time tracking, and emergency response. The core focus must be on an uncompromised security posture.
+
+Platform: Android Native (Java)
+
+Architecture: MVVM (Model-View-ViewModel). The View layer will be implemented using Activities/Fragments and XML Layouts.
+
+Core Technical Stack Configuration
+Language: Java
+
+UI Framework: XML Layouts with View Binding enabled in the module-level build.gradle file.
+
+Data Persistence: Room for the local database. The database must be encrypted using SQLCipher.
+
+Dependency Injection: Hilt for managing dependencies across the application.
+
+Networking: Retrofit for REST API communication. Configure an OkHttpClient with a custom interceptor for certificate pinning.
+
+Geo-Location: Google Maps SDK and FusedLocationProviderClient.
+
+Background Processing: WorkManager for reliable background tasks, particularly for location updates during active missions.
+
+Security:
+
+Android Keystore: For secure generation, storage, and management of cryptographic keys.
+
+SQLCipher: For full-database encryption of the local Room database.
+
+Certificate Pinning: Implement within the OkHttp client to prevent man-in-the-middle attacks.
+
+ProGuard/R8: Configure for code obfuscation and shrinking in release builds.
+
+Module 1: Authentication & User Management
+Objective: Implement a secure user authentication and profile management system. All user data, especially PII, must be encrypted at rest and in transit.
+
+1. User Onboarding & Login
+Create a LoginActivity with its corresponding activity_login.xml layout file. The layout must contain TextInputEditText fields for email/phone and password.
+
+Integrate the AndroidX Biometric library. Prompt for biometric authentication (Fingerprint, Face Unlock) as a primary or secondary login factor.
+
+Implement an AuthViewModel to handle the login logic.
+
+Use Retrofit to communicate with your OAuth 2.0 endpoint. Upon successful authentication, securely store the received access and refresh tokens. Do not use SharedPreferences for tokens. Instead, encrypt the tokens and store them using the Android Keystore system.
+
+2. Profile Creation & Management
+Develop a multi-step registration flow using a ViewPager2 within a RegistrationActivity.
+
+Create Fragments for each step of the agent's profile creation.
+
+Define a Room Entity for the AgentProfile containing fields for Full Name, Home Base, License IDs, and Clearance IDs.
+
+Instantiate the Room database using the SQLCipher support library. The database passphrase must be generated and stored securely within the Android Keystore. All PII is to be stored exclusively in this encrypted database.
+
+3. Settings & Account Management
+Create a SettingsActivity using a PreferenceFragmentCompat for the UI.
+
+For the Payment Methods section, integrate the Stripe Android SDK. Implement the payment flow using a tokenization scheme to ensure no raw credit card data is ever stored on the device.
+
+The "Log Out" function must clear all local session data (tokens, profile information) and make an API call to invalidate the session token on the server-side.
+
+The "Delete Account" function must first trigger a re-authentication flow (password or biometrics) before proceeding with the deletion request to the backend.
+
+Module 2: Mission Management & Tracking
+Objective: Create a real-time system for agents to view, accept, and execute missions while providing secure location tracking.
+
+1. Mission Feed & Requests
+Create a MissionFeedActivity with a RecyclerView to display incoming mission requests in a grid layout (GridLayoutManager).
+
+Design an item_mission_request.xml layout for the cards in the RecyclerView.
+
+Implement a WebSocket client or utilize a service like Firebase Realtime Database to listen for new missions in real-time. The connection must be over a secure protocol (WSS).
+
+Update the RecyclerView's adapter as new mission data arrives.
+
+2. Mission Details & Acceptance
+Create a MissionDetailActivity. When a user clicks a mission card, pass the mission ID to this activity.
+
+The layout, activity_mission_detail.xml, will display client information, mission instructions, and a map preview using the Google Maps SDK (MapView).
+
+The MissionDetailViewModel will fetch the full mission details from the server using the mission ID.
+
+Implement button listeners for "Accept Mission" and "Decline" which trigger the corresponding API calls.
+
+3. AI Attire Verification
+Integrate the CameraX API within a new AttireVerificationActivity.
+
+Upon capturing a photo, send the image data to a secure, authenticated backend endpoint using a multipart form data request with Retrofit. The image should be sent as a byte stream over a TLS connection. Do not store the photo on the device after the upload is confirmed.
+
+4. Live Mission Tracking
+Upon mission acceptance, start a Foreground Service to ensure the tracking process is not killed by the OS. This service must display a persistent notification to the user.
+
+Inside the service, use the FusedLocationProviderClient with Priority.PRIORITY_HIGH_ACCURACY to get location updates.
+
+Use WorkManager to schedule the periodic transmission of location coordinates to the server. This ensures delivery even if the network is temporarily unavailable.
+
+In the LiveMissionActivity, display the agent's real-time position on a Google Map, drawing a Polyline for the route. Fetch and display the client's location as well.
+
+Calculate and display ETA, distance, and active time metrics, updating them with each location change.
